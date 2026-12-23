@@ -71,14 +71,14 @@ SELECT
     H_OMS_MATCH.MATCHSNO AS L_REALDEAL_SERIAL_NO,
     H_OMS_MATCH.ORD_SNO AS L_ENTRUST_SERIAL_NO,
     H_OMS_MATCH.PRODUCT_ID AS L_FUND_ID,
-    a8trd_qy.F_GET_DICT_CVT_BY_SUBITEM('890000', H_OMS_MATCH.MKT_CODE) AS C_MARKET_NO,
-    a8trd_qy.FN_GET_O32_STOCKHOLDER_ID(
+    a8trd_qy_bak.F_GET_DICT_CVT_BY_SUBITEM('890000', H_OMS_MATCH.MKT_CODE) AS C_MARKET_NO,
+    a8trd_qy_bak.FN_GET_O32_STOCKHOLDER_ID(
         H_OMS_MATCH.MKT_CODE,
         H_OMS_MATCH.SECUID
     ) AS VC_STOCKHOLDER_ID,
     H_OMS_MATCH.TRD_SEAT AS VC_REPORT_SEAT,
     H_OMS_MATCH.SCR_CODE AS VC_REPORT_CODE,
-    a8trd_qy.F_GET_DICT_CVT_BY_SUBITEM('889004', H_OMS_MATCH.SCR_TYPE) AS C_STOCK_TYPE,
+    a8trd_qy_bak.F_GET_DICT_CVT_BY_SUBITEM('889004', H_OMS_MATCH.SCR_TYPE) AS C_STOCK_TYPE,
     CASE H_OMS_MATCH.BSFLAG WHEN '0S' THEN '2' WHEN '0B' THEN '1' WHEN '3B' THEN '3' WHEN '3S' THEN '4' WHEN '0R' THEN '5' WHEN '1W' THEN 'X' WHEN '1V' THEN 'Y' WHEN '05' THEN 'D' WHEN '0Q' THEN '6' ELSE H_OMS_MATCH.BSFLAG END AS C_ENTRUST_DIRECTION,
     H_OMS_MATCH.MATCH_TIME AS L_BUSINESS_TIME,
     H_OMS_MATCH.MATCH_QTY AS L_DEAL_AMOUNT,
@@ -86,7 +86,7 @@ SELECT
     CASE WHEN H_OMS_MATCH.INS_SNO > 2147483647 AND CHAR_LENGTH(CAST(H_OMS_MATCH.INS_SNO AS CHAR)) = 14 AND LEFT(CAST(H_OMS_MATCH.INS_SNO AS CHAR),8) = CAST(H_OMS_MATCH.MATCHDATE AS CHAR) THEN CAST(RIGHT(CAST(H_OMS_MATCH.INS_SNO AS CHAR),6) AS UNSIGNED) ELSE H_OMS_MATCH.INS_SNO END AS L_DAILY_INSTRUCTION_NO,
     H_OMS_MATCH.INS_MOD_SNO AS L_INDEX_DAILY_MODIFY,
     H_OMS_MATCH.ORDERID AS L_REPORT_SERIAL_NO,
-    a8trd_qy.FN_GET_O32_INTER_CODE( H_OMS_MATCH.SCR_CODE,H_OMS_MATCH.MKT_CODE) AS VC_INTER_CODE,
+    a8trd_qy_bak.FN_GET_O32_INTER_CODE( H_OMS_MATCH.SCR_CODE,H_OMS_MATCH.MKT_CODE) AS VC_INTER_CODE,
     H_OMS_MATCH.COMB_ID AS L_BASECOMBI_ID,
     0 AS L_SETTLE_DATE,
     0 AS C_CLOSE_TYPE,
@@ -141,14 +141,14 @@ left JOIN a8his_qy.H_OMS_ORDERREC H_OMS_ORDERREC on H_OMS_ORDERREC.BUSIDATE = H_
 -- 验证与报错记录（2026-11-03）
 -- 1. 委托方向函数语义差异（无 MySQL 执行报错）：原视图 C_ENTRUST_DIRECTION 调用 F_GET_BS_FLAG_CVT(BSFLAG,MKT_CODE)；a8trd_qy 库内同名函数只有 1 个参数且不能正确转换本表的 0B/0S 等两位代码。Oracle 原函数实际依据字典 600240 转换 BSFLAG，市场参数未参与计算。处理：按项目 1_data_init/2_01_COMMON_DICT_CVT.sql 的明确映射内联 CASE，源表 0B、0S、0R、3B、3S、1V、1W 七种代码均覆盖；完整临时表插入 24973 行通过。
 -- 2. 数值范围预处理（无 MySQL 执行报错）：目标 L_DAILY_INSTRUCTION_NO 是有符号 INT，原视图表达式 H_OMS_MATCH.INS_SNO；24973 行中有 2949 行为超过 INT 的 14 位数，前 8 位均等于 MATCHDATE，后 6 位是当日指令号。处理：仅对满足这些条件的行取右 6 位并转 UNSIGNED，其余保留原值；(MATCHDATE,INS_SNO) 转换前后均为 229 个不同组合，未新增碰撞。未截断无法证明规律的数值。
--- 3. 内码函数返回空值（无 MySQL 执行报错）：2026-11-03 首次验证时，a8trd_qy.F_GET_INTERCODE_BY_SCR_CODE 对市场 018 的 598 行返回 NULL。2026-11-04 使用数据库中更新后的同名函数重验，主要源表 24973 行中函数返回 NULL、空字符串、超过目标 VARCHAR(8) 的数量均为 0；市场 018 的 598 行也全部返回有效长度的内码。查询继续按原参数调用该函数，未编造内码。
+-- 3. 内码函数返回空值（无 MySQL 执行报错）：2026-11-03 首次验证时，a8trd_qy_bak.F_GET_INTERCODE_BY_SCR_CODE 对市场 018 的 598 行返回 NULL。2026-11-04 使用数据库中更新后的同名函数重验，主要源表 24973 行中函数返回 NULL、空字符串、超过目标 VARCHAR(8) 的数量均为 0；市场 018 的 598 行也全部返回有效长度的内码。查询继续按原参数调用该函数，未编造内码。
 -- 4. 字典核对（无 MySQL 执行报错）：C_MARKET_NO 使用已创建的 F_GET_DICT_CVT_BY_SUBITEM('890000',MKT_CODE)，C_STOCK_TYPE 使用同函数的 889004 字典；当前涉及的全部市场和证券类别均有映射，目标非空字段未返回 NULL 或空字符串。其中证券类别 0301、0402、0701 对应字典值 '-'，合计 11067 行，保留项目字典原值。
 -- 5. 数据量与关联核对（无 MySQL 执行报错）：主要源表 a8his_qy.H_OMS_MATCH 为 24973 行，按原视图 (BUSIDATE,ORD_SNO) LEFT JOIN a8his_qy.H_OMS_ORDERREC 后仍为 24973 行，0 行缺少委托记录，查询没有行数缺口；目标主键 (L_DATE,L_REALDEAL_SERIAL_NO) 在源数据中无重复。真实目标表未修改。
 -- 6. Oracle 类型转换与空值（无 MySQL 执行报错）：原视图 D_DATETIME 的数值 0 改为 NULL，以匹配可空 DATETIME；C_SPECIAL_FLAG 的空字符串常量按 Oracle 语义改为 NULL；C_INVEST_TYPE 的源值 01 共 24973 行，按项目映射改为目标 CHAR(1) 的 1。C_SOURCE 按原视图在市场 007 的 36 行取单个空格，目标允许 NULL，此项不是空字符串，也未擅自改业务表达式。
 -- 7. 字段与验证：同名视图 65 个输出字段与 INSERT 列逐项对应，目标表额外 17 列均允许 NULL；主要源字段日期、成交序号、产品、市场、席位、股东、证券代码、数量及价格无 NULL，席位、股东和证券代码无空字符串。完整 INSERT EXPLAIN 通过；2026-11-04 同结构临时表重验结果见备注 9。真实目标表未修改。
 -- 8. 清单差异：东吴数据迁移.sql 未列 THISREALDEAL 段；按用户明确指定的表名、同名视图和目标表元数据生成。
 -- 9. 金额精度警告（SQLSTATE 01000，错误码 1265，Data truncated for column 'en_balance' at row <行号>）：2026-11-04 首次临时表插入 24973 行成功但出现 25 条同类警告。报错点为 EN_BALANCE，原查询表达式是按市场和 BSFLAG 选择 MATCH_AMT、100 * MATCH_QTY 或 MATCH_PRICE * MATCH_QTY 的 CASE；目标列为 DECIMAL(18,2)，其中 25 行计算结果超过 2 位小数，最大舍入差额为 0.005。处理：对原 CASE 结果显式 ROUND(..., 2)，与目标列精度一致；完整 INSERT EXPLAIN 及同结构临时表重验通过，插入 24973 行、0 条警告，VC_INTER_CODE 的 NULL、空字符串、超长数量均为 0。临时表已回滚并删除，真实目标表未修改。
--- 10. 2026-11-04 再验证（无 MySQL 执行报错，SQLSTATE/错误码不适用）：当前 a8his_qy.H_OMS_MATCH 为 0 行；完整 INSERT EXPLAIN 通过、同结构临时表插入 0 行且无警告，但零行不能证明现有 SQL 在历史成交数据上通过。原阻塞市场 018 的代理数据核对：a8his_qy.H_OMS_ORDERREC 6863 行与 a8trd_qy.OMS_MATCH 522 行分别调用 F_GET_INTERCODE_BY_SCR_CODE(MKT_CODE,SCR_CODE)，两组的 NULL、空字符串、超过 VC_INTER_CODE VARCHAR(8) 长度的结果均为 0。此项只验证当前函数对这些实际证券代码的返回值，未替代 THISREALDEAL 历史源表的完整插入验证；真实目标表未修改。
+-- 10. 2026-11-04 再验证（无 MySQL 执行报错，SQLSTATE/错误码不适用）：当前 a8his_qy.H_OMS_MATCH 为 0 行；完整 INSERT EXPLAIN 通过、同结构临时表插入 0 行且无警告，但零行不能证明现有 SQL 在历史成交数据上通过。原阻塞市场 018 的代理数据核对：a8his_qy.H_OMS_ORDERREC 6863 行与 a8trd_qy_bak.OMS_MATCH 522 行分别调用 F_GET_INTERCODE_BY_SCR_CODE(MKT_CODE,SCR_CODE)，两组的 NULL、空字符串、超过 VC_INTER_CODE VARCHAR(8) 长度的结果均为 0。此项只验证当前函数对这些实际证券代码的返回值，未替代 THISREALDEAL 历史源表的完整插入验证；真实目标表未修改。
 -- 11. 2026-11-04 当前数据全量复验（无 MySQL 执行报错，SQLSTATE/错误码不适用）：a8his_qy.H_OMS_MATCH 现有 11929 行，MATCHDATE 均为 20260828；按原视图 BUSIDATE、ORD_SNO 关联 H_OMS_ORDERREC 后仍为 11929 行，没有未匹配委托记录、行数增加或查询阶段缺口。全部 65 个插入列存在于目标表，未遗漏无默认值的非空列。完整 INSERT EXPLAIN 通过，同结构临时表插入 11929 行、0 条警告；插入后的 VC_INTER_CODE 无 NULL、空字符串或超过 8 位的值，源市场 001/002/007/016/018 的函数返回值亦全部符合长度要求。临时表已回滚并删除，真实目标表未修改。旧备注 10 的零行状态不再代表当前数据。
 
 -- 12. 2026-12-10 VC_STOCKHOLDER_ID统一调用a8trd_qy中的自定义函数：席位使用FN_GET_O32_BIND_SEAT，股东账号使用FN_GET_O32_STOCKHOLDER_ID。

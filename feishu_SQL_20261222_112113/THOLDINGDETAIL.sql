@@ -33,7 +33,7 @@ INSERT INTO a8mergetrade.THOLDINGDETAIL (
   0 AS VC_BIND_SEAT, -- 托管席位
   '1' AS C_INVEST_TYPE, -- 投资类型
   SUBSTR(FV_FUTURE_HOLD_DTL.POSITION_DIRECTION, 1, 1) AS C_POSITION_FLAG, -- 持仓方向                  持仓多空标志  【转换说明：源 POSITION_DIRECTION 为 char(2)，超过目标 CHAR(1)，截断为 1 位】
- a8trd_qy.F_GET_INTERCODE_BY_SCR_CODE (FV_FUTURE_HOLD_DTL.MARKET_CODE, FV_FUTURE_HOLD_DTL.SCR_CODE) AS VC_INTER_CODE, -- 证券内码                  合约代码
+ a8trd_qy_bak.F_GET_INTERCODE_BY_SCR_CODE (FV_FUTURE_HOLD_DTL.MARKET_CODE, FV_FUTURE_HOLD_DTL.SCR_CODE) AS VC_INTER_CODE, -- 证券内码                  合约代码
   TRUNCATE(FV_FUTURE_HOLD_DTL.POSITION_QTY, 2) AS L_HOLDING_AMOUNT, -- 持仓数量                  当前持仓数量  【转换说明：源 POSITION_QTY 为 decimal(18,4) 与目标 NUMBER(16,2) 小数位不一致，按目标精度截断（TRUNC）】
   FV_FUTURE_HOLD_DTL.MATCH_DATE AS L_OPEN_DATE, -- 成交日期                  开仓日期
   FV_FUTURE_HOLD_DTL.MATCH_TIME AS L_OPEN_TIME, -- 成交时间                  开仓时间

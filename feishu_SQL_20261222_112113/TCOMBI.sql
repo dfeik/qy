@@ -49,14 +49,14 @@ SELECT
     a.comb_id AS L_COMBI_ID,
     LEFT(CASE WHEN b.comb_code IS NULL THEN CAST(a.comb_id AS CHAR) ELSE b.comb_code END, 16) AS VC_COMBI_NO,
     LEFT(SUBSTRING_INDEX(b.comb_name, '_', 1), 64) AS VC_COMBI_NAME,
-    LEFT(a8trd_qy.F_GET_DICT_CVT_BY_SUBITEM('890057', b.comb_status), 1) AS C_COMBI_STATUS,
+    LEFT(a8trd_qy_bak.F_GET_DICT_CVT_BY_SUBITEM('890057', b.comb_status), 1) AS C_COMBI_STATUS,
     'a' AS C_FUTURES_INVEST_TYPE,
-    LEFT(a8trd_qy.F_GET_DICT_CVT_BY_SUBITEM('890056', b.comb_type), 1) AS C_COMBI_CLASS,
+    LEFT(a8trd_qy_bak.F_GET_DICT_CVT_BY_SUBITEM('890056', b.comb_type), 1) AS C_COMBI_CLASS,
     CAST(SUBSTRING(b.create_date_time, 1, 8) AS UNSIGNED) AS L_SETUP_DATE,
     0 AS L_END_DATE,
     0 AS EN_REMARK,
     LEFT(b.REMARK, 128) AS VC_REMARK,
-    -- LEFT(a8trd_qy.F_GET_DICT_CVT_BY_SUBITEM('890055', b.PERMIT_FNC_TOOL_CLASS), 1) AS C_INVEST_TYPE,
+    -- LEFT(a8trd_qy_bak.F_GET_DICT_CVT_BY_SUBITEM('890055', b.PERMIT_FNC_TOOL_CLASS), 1) AS C_INVEST_TYPE,
     -- LEFT((
         -- WITH RECURSIVE tokens (ord, rest, token) AS (
             -- SELECT 0, CONCAT(TRIM(b.PERMIT_SCR_TYPE), ','), CAST(NULL AS CHAR(1024))
@@ -76,7 +76,7 @@ SELECT
             -- ELSE GROUP_CONCAT(d.SUBITEM_O32 ORDER BY tokens.ord SEPARATOR ',')
         -- END
         -- FROM tokens
-        -- LEFT JOIN a8trd_qy.SYS_DICTVALUE_CVT d
+        -- LEFT JOIN a8trd_qy_bak.SYS_DICTVALUE_CVT d
             -- ON d.DICTITEM = '889004' AND d.SUBITEM = tokens.token
         -- WHERE tokens.ord > 0 AND tokens.token IS NOT NULL AND tokens.token <> ''
     -- ), 512) AS VC_STOCKTYPE_RIGHT,
@@ -99,7 +99,7 @@ SELECT
             ELSE GROUP_CONCAT(d.SUBITEM_O32 ORDER BY tokens.ord SEPARATOR ',')
         END
         FROM tokens
-        LEFT JOIN a8trd_qy.SYS_DICTVALUE_CVT d
+        LEFT JOIN a8trd_qy_bak.SYS_DICTVALUE_CVT d
             ON d.DICTITEM = '890058' AND d.SUBITEM = tokens.token
         WHERE tokens.ord > 0 AND tokens.token IS NOT NULL AND tokens.token <> ''
     ), 512) AS VC_ENTRDIRE_RIGHT,
@@ -127,7 +127,7 @@ SELECT
             -- ELSE GROUP_CONCAT(d.SUBITEM_O32 ORDER BY tokens.ord SEPARATOR ',')
         -- END
         -- FROM tokens
-        -- LEFT JOIN a8trd_qy.SYS_DICTVALUE_CVT d
+        -- LEFT JOIN a8trd_qy_bak.SYS_DICTVALUE_CVT d
             -- ON d.DICTITEM = '890000' AND d.SUBITEM = tokens.token
         -- WHERE tokens.ord > 0 AND tokens.token IS NOT NULL AND tokens.token <> ''
     -- ), 128) AS VC_PERMIT_MARKET,
@@ -150,7 +150,7 @@ SELECT
             -- ELSE GROUP_CONCAT(d.SUBITEM_O32 ORDER BY tokens.ord SEPARATOR ',')
         -- END
         -- FROM tokens
-        -- LEFT JOIN a8trd_qy.SYS_DICTVALUE_CVT d
+        -- LEFT JOIN a8trd_qy_bak.SYS_DICTVALUE_CVT d
             -- ON d.DICTITEM = '890097' AND d.SUBITEM = tokens.token
         -- WHERE tokens.ord > 0 AND tokens.token IS NOT NULL AND tokens.token <> ''
     -- ), 512) AS VC_PERMIT_BUSIN_CLASS,
@@ -170,8 +170,8 @@ SELECT
     ' ' AS VC_OTC_PARTICIPANT_CODE,
     '-1' AS VC_STORMCOMPANY_IDS,
     '-1' AS VC_STRATEGY_NAME
-FROM a8trd_qy.OMC_COMBLINKPROJECT a
-JOIN a8trd_qy.OMC_COMB b ON a.comb_id = b.comb_id;
+FROM a8trd_qy_bak.OMC_COMBLINKPROJECT a
+JOIN a8trd_qy_bak.OMC_COMB b ON a.comb_id = b.comb_id;
 
 -- 验证报错与数据差异记录（2026-11-02；保留 2026-10-30 首次发现的问题）
 -- 1. 数据量差异：源表 OMC_COMB 有 776 行，插入查询返回 772 行，少 4 行；无 MySQL 执行报错。
@@ -181,11 +181,11 @@ JOIN a8trd_qy.OMC_COMB b ON a.comb_id = b.comb_id;
 -- 2. 字典数据缺口：SYS_DICTVALUE_CVT 中 DICTITEM 为 889004、890058、890000、890097、890057、890056、890055 的映射均为 0 行；无 MySQL 执行报错。
 -- 报错点：VC_STOCKTYPE_RIGHT、VC_ENTRDIRE_RIGHT、VC_PERMIT_MARKET、VC_PERMIT_BUSIN_CLASS 的多值转换，以及 C_COMBI_STATUS、C_COMBI_CLASS、C_INVEST_TYPE 的单值转换。
 -- 原因：四个多值源字段在插入结果中分别有 309、16、593、46 行非空，但当前字典的 DICTITEM 和 DICTITEM_O32 均没有这些编码的映射；按 Oracle 函数原逻辑，多值输入会返回首个无法映射的非空 token，单值输入回退为源编码。
--- 处理：单值转换改用数据库中已创建的 a8trd_qy.F_GET_DICT_CVT_BY_SUBITEM；多值转换保留查询内的 MySQL 表达式。2026-11-02 临时表重验通过；未凭猜测补造映射，正式迁移前需核实字典配置和结果编码。
--- 3. 字段长度与分类丢失：无 MySQL 执行报错；目标列 o32_trade.TCOMBI.C_INVEST_TYPE 长度为 1，查询表达式 LEFT(a8trd_qy.F_GET_DICT_CVT_BY_SUBITEM('890055', b.PERMIT_FNC_TOOL_CLASS), 1)。
+-- 处理：单值转换改用数据库中已创建的 a8trd_qy_bak.F_GET_DICT_CVT_BY_SUBITEM；多值转换保留查询内的 MySQL 表达式。2026-11-02 临时表重验通过；未凭猜测补造映射，正式迁移前需核实字典配置和结果编码。
+-- 3. 字段长度与分类丢失：无 MySQL 执行报错；目标列 o32_trade.TCOMBI.C_INVEST_TYPE 长度为 1，查询表达式 LEFT(a8trd_qy_bak.F_GET_DICT_CVT_BY_SUBITEM('890055', b.PERMIT_FNC_TOOL_CLASS), 1)。
 -- 原因：映射字典 890055 为 0 行；源 PERMIT_FNC_TOOL_CLASS 的 758 行为 01、14 行为 03，772 行都超过目标长度，截位后两类均变成 0。
 -- 处理：按目标最大字符长度截位，2026-11-02 临时表重验插入 772 行、0 条警告，C_INVEST_TYPE 全部为 0；该截位无法保留 01 与 03 的差异，已暂停 TRUNCATE，待确认业务映射或目标字段方案。
--- 4. 已创建函数的语义差异：无 MySQL 执行报错。a8trd_qy.F_GET_DICT_CVT_BY_SUBITEMS 当前定义与单值函数相同，没有逐项拆分逗号串；样例入参 'A,B' 返回 'A,B'，而原 Oracle 多值函数在无映射时返回首个无效 token 'A'。
+-- 4. 已创建函数的语义差异：无 MySQL 执行报错。a8trd_qy_bak.F_GET_DICT_CVT_BY_SUBITEMS 当前定义与单值函数相同，没有逐项拆分逗号串；样例入参 'A,B' 返回 'A,B'，而原 Oracle 多值函数在无映射时返回首个无效 token 'A'。
 -- 报错点：VC_STOCKTYPE_RIGHT、VC_ENTRDIRE_RIGHT、VC_PERMIT_MARKET、VC_PERMIT_BUSIN_CLASS 的四处多值字典转换。
 -- 处理：没有直接调用该已创建但语义不符的函数，保留按原 Oracle 逻辑写出的 MySQL 查询表达式；完整临时表插入 772 行、0 条警告。
 -- 验证时未执行真实目标表的 TRUNCATE 或 INSERT；真实目标表未清空、未插入。

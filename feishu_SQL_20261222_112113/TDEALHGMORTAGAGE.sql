@@ -31,8 +31,8 @@ SELECT
     CAST(p.PRODUCT_ID AS SIGNED)                            AS l_fund_id,             -- int
     LEFT(CAST(b.OUT_MATCHSNO AS CHAR), 64)                  AS vc_deal_no,            -- varchar(64), CR号
     CAST(p.PROJECT_ID AS SIGNED)                            AS l_asset_id,            -- int
-    a8trd_qy.FN_GET_O32_INTER_CODE(p.SCR_CODE, p.MKT_CODE)  AS vc_inter_code          -- varchar(8)
-FROM a8trd_qy.OMS_BANK_MATCH_PLEDGE_BOND p
-JOIN a8trd_qy.OMS_BANK_MATCH b
+    a8trd_qy_bak.FN_GET_O32_INTER_CODE(p.SCR_CODE, p.MKT_CODE)  AS vc_inter_code          -- varchar(8)
+FROM a8trd_qy_bak.OMS_BANK_MATCH_PLEDGE_BOND p
+JOIN a8trd_qy_bak.OMS_BANK_MATCH b
   ON b.MATCHSNO = p.MATCHSNO
  AND b.MATCHDATE = p.MATCHDATE;

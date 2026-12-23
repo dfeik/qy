@@ -60,7 +60,7 @@ FROM (
                      l.TRD_POSITION_DIRECT
         ) AS rm,
         l.*
-    FROM a8trd_qy.OMC_COMBSTKBAL AS l
+    FROM a8trd_qy_bak.OMC_COMBSTKBAL AS l
 ) AS t
 WHERE t.TD_ALLOTSTK_QTY <> 0
    OR t.NEWSTK_UNLIST_QTY <> 0

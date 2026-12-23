@@ -3,7 +3,7 @@
 -- 【2026-12-11 按核对方法论重写】
 --
 -- 基线(P0): trade.THGREGISTER 1292 行, 主键 L_SERIAL_NO 单列且唯一。
--- 主源(P1 映射表指定): a8trd_qy.OMS_CONTRACT  1269 行,
+-- 主源(P1 映射表指定): a8trd_qy_bak.OMS_CONTRACT  1269 行,
 --     MATCHSNO -> L_SERIAL_NO  (CSV 第11行/第1行: l_serial_no = OMS_CONTRACT.MATCHSNO)
 --     主键交集 1269/1269 = 100%, 源侧无多余行; 目标多出 23 行(见下"待确认")。
 --
@@ -143,7 +143,7 @@ SELECT
     o.SECUID                                          AS VC_STOCKHOLDER_ID,
     CONCAT(o.SCR_CODE,
            CASE o.MKT_CODE WHEN '001' THEN 'SS' WHEN '002' THEN 'SZ' WHEN '003' THEN 'YH' ELSE '' END) AS VC_INTER_CODE,
-    a8trd_qy.F_GET_DICT_CVT_BY_SUBITEM('890000', o.MKT_CODE) AS C_MARKET_NO,
+    a8trd_qy_bak.F_GET_DICT_CVT_BY_SUBITEM('890000', o.MKT_CODE) AS C_MARKET_NO,
     '8'                                               AS C_STOCK_TYPE,
     '5'                                               AS C_ENTRUST_DIRECTION,
     o.CONTRACT_QTY                                    AS L_DEAL_AMOUNT,
@@ -205,12 +205,12 @@ SELECT
     NULL                                              AS L_ORIGINAL_AMOUNT,
     0                                                 AS L_ORIGINAL_SERIAL_NO,
     0                                                 AS L_HG_TRADE_DATE
-FROM a8trd_qy.OMS_CONTRACT o
+FROM a8trd_qy_bak.OMS_CONTRACT o
 -- 正向转储 O32056: O32.THGREGISTER -> OMC_CONTRACT_BUYBACK (按合约号关联, 仅覆盖 28/1292 行)
-LEFT JOIN a8trd_qy.OMC_CONTRACT_BUYBACK h
+LEFT JOIN a8trd_qy_bak.OMC_CONTRACT_BUYBACK h
        ON h.CONTRACTNO = o.CONTRACT_CODE
 -- 正向转储 O32054: O32.THGREGISTER -> OMC_CONTRACT (交易所部分仅 2 行, 另 11572 行为 132052 占位)
-LEFT JOIN a8trd_qy.OMC_CONTRACT j
+LEFT JOIN a8trd_qy_bak.OMC_CONTRACT j
        ON j.CONTRACTNO = o.CONTRACT_CODE
       AND j.BUSIDATE  = o.BUSIDATE
 WHERE o.MATCHSNO > 0;

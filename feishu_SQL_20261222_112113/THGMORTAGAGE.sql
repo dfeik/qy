@@ -29,11 +29,14 @@ SELECT
     p.PRODUCT_ID                         AS L_FUND_ID,
     p.COMB_ID                            AS L_BASECOMBI_ID,
     RIGHT(p.FNC_TOOL_CLASS, 1)            AS C_INVEST_TYPE,
-    a8trd_qy.FN_GET_O32_INTER_CODE(
+    a8trd_qy_bak.FN_GET_O32_INTER_CODE(
         p.SCR_CODE,
         p.MKT_CODE
     )                                    AS VC_INTER_CODE,
-    100 * p.CONVT_RATIO                  AS EN_RATIO,
+    CASE 
+    WHEN p.CONVT_RATIO < 1 THEN p.CONVT_RATIO * 100 
+    ELSE p.CONVT_RATIO 
+    END                                  AS EN_RATIO, 
     p.PLEDGE_QTY                         AS L_MORTAGAGE_AMOUNT,
     1                                    AS C_MORTAGAGE_SIDE,
     1                                    AS C_BAIL_TYPE,
@@ -50,4 +53,4 @@ SELECT
     'nouse'                              AS VC_DEAL_NO,
     0                                    AS EN_MORTAGAGE_BALANCE,
     0                                    AS EN_MORTAGAGE_PRICE
-FROM a8trd_qy.OMC_BANK_MATCH_PLEDGE_BOND p;
+FROM a8trd_qy_bak.OMC_BANK_MATCH_PLEDGE_BOND p;

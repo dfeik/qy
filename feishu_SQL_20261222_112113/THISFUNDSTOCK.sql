@@ -198,11 +198,11 @@ FROM (
     SELECT
         H_ICC_FUNDSTKBAL.BUSIDATE AS L_DATE,
         H_ICC_FUNDSTKBAL.PRODUCT_ID AS L_FUND_ID,
-        a8trd_qy.FN_GET_O32_BIND_SEAT(
+        a8trd_qy_bak.FN_GET_O32_BIND_SEAT(
             H_ICC_FUNDSTKBAL.MKT_CODE,
             H_ICC_FUNDSTKBAL.SEAT_NO
         ) AS VC_BIND_SEAT,
-        a8trd_qy.FN_GET_O32_STOCKHOLDER_ID(
+        a8trd_qy_bak.FN_GET_O32_STOCKHOLDER_ID(
             H_ICC_FUNDSTKBAL.MKT_CODE,
             H_ICC_FUNDSTKBAL.SECUID
         ) AS VC_STOCKHOLDER_ID,
@@ -217,8 +217,8 @@ FROM (
                     ELSE H_ICC_FUNDSTKBAL.FNC_TOOL_CLASS END
         END AS C_INVEST_TYPE,
         -- CASE H_ICC_FUNDSTKBAL.FNC_TOOL_CLASS WHEN '01' THEN '1' WHEN '02' THEN '2' WHEN '03' THEN '3' WHEN '04' THEN '4' ELSE NULL END AS C_INVEST_TYPE,
-        -- LEFT(CASE WHEN H_ICC_FUNDSTKBAL.MKT_CODE = '003' AND H_ICC_FUNDSTKBAL.SCR_CODE = '250101SF' THEN H_ICC_FUNDSTKBAL.SCR_CODE WHEN H_ICC_FUNDSTKBAL.SCR_TYPE = '0608' THEN a8trd_qy.FN_GET_O32_INTER_CODE(H_ICC_FUNDSTKBAL.SCR_CODE, H_ICC_FUNDSTKBAL.MKT_CODE) ELSE a8trd_qy.FN_GET_O32_INTER_CODE(H_ICC_FUNDSTKBAL.SCR_CODE,H_ICC_FUNDSTKBAL.MKT_CODE) END, 8) AS VC_INTER_CODE,
-        a8trd_qy.FN_GET_O32_INTER_CODE(H_ICC_FUNDSTKBAL.SCR_CODE,H_ICC_FUNDSTKBAL.MKT_CODE) AS VC_INTER_CODE,
+        -- LEFT(CASE WHEN H_ICC_FUNDSTKBAL.MKT_CODE = '003' AND H_ICC_FUNDSTKBAL.SCR_CODE = '250101SF' THEN H_ICC_FUNDSTKBAL.SCR_CODE WHEN H_ICC_FUNDSTKBAL.SCR_TYPE = '0608' THEN a8trd_qy_bak.FN_GET_O32_INTER_CODE(H_ICC_FUNDSTKBAL.SCR_CODE, H_ICC_FUNDSTKBAL.MKT_CODE) ELSE a8trd_qy_bak.FN_GET_O32_INTER_CODE(H_ICC_FUNDSTKBAL.SCR_CODE,H_ICC_FUNDSTKBAL.MKT_CODE) END, 8) AS VC_INTER_CODE,
+        a8trd_qy_bak.FN_GET_O32_INTER_CODE(H_ICC_FUNDSTKBAL.SCR_CODE,H_ICC_FUNDSTKBAL.MKT_CODE) AS VC_INTER_CODE,
         COALESCE(pos.BEGIN_POSITION, 0) AS L_BEGIN_AMOUNT,
         H_ICC_FUNDSTKBAL.POSITION_QTY AS L_CURRENT_AMOUNT,
         H_ICC_FUNDSTKBAL.TD_BUY_QTY AS L_BUY_AMOUNT,
@@ -232,7 +232,7 @@ FROM (
         ROUND(H_ICC_FUNDSTKBAL.BUY_COST, 2) AS EN_CURRENT_COST,
         H_ICC_FUNDSTKBAL.TD_PROFIT AS EN_TODAY_PROFIT,
         -- CASE H_ICC_FUNDSTKBAL.TRD_POSITION_DIRECT 
-        a8trd_qy.F_GET_DICT_CVT_BY_SUBITEM('881082', H_ICC_FUNDSTKBAL.TRD_POSITION_DIRECT) AS C_POSITION_FLAG
+        a8trd_qy_bak.F_GET_DICT_CVT_BY_SUBITEM('881082', H_ICC_FUNDSTKBAL.TRD_POSITION_DIRECT) AS C_POSITION_FLAG
         -- WHEN '0' THEN 'g' WHEN '1' THEN 'h' WHEN '2' THEN 'b' WHEN 'B' THEN '1' WHEN 'S' THEN '2' WHEN 'M' THEN '5' WHEN 'J' THEN 'e' WHEN '0' THEN 'g'
         -- ELSE H_ICC_FUNDSTKBAL.TRD_POSITION_DIRECT END AS C_POSITION_FLAG
     FROM a8his_qy.H_ICC_FUNDSTKBAL H_ICC_FUNDSTKBAL
@@ -273,7 +273,7 @@ FROM (
         AND costs.SCHEME_ID = H_ICC_FUNDSTKBAL.SCHEME_ID
     WHERE NOT (
         H_ICC_FUNDSTKBAL.MKT_CODE = '004'
-        AND COALESCE(CHAR_LENGTH(a8trd_qy.FN_GET_O32_INTER_CODE(H_ICC_FUNDSTKBAL.SCR_CODE,H_ICC_FUNDSTKBAL.MKT_CODE)), 0) > 8
+        AND COALESCE(CHAR_LENGTH(a8trd_qy_bak.FN_GET_O32_INTER_CODE(H_ICC_FUNDSTKBAL.SCR_CODE,H_ICC_FUNDSTKBAL.MKT_CODE)), 0) > 8
     )
 ) s
 GROUP BY s.L_DATE,
@@ -288,18 +288,18 @@ GROUP BY s.L_DATE,
 -- 1. 长度预处理（无 MySQL 执行报错）：目标 VC_BIND_SEAT 为 VARCHAR(6)，原视图表达式 H_ICC_FUNDSTKBAL.SEAT_NO；源表 2761 行中有 1278 行超过 6 字符，最长 9 字符。处理为 LEFT(SEAT_NO,6)；与其余目标主键列联合检查，非空内码的行未因截位新增主键碰撞。完整临时表插入仍因问题 4 中断。
 -- 2. 类型与长度预处理（无 MySQL 执行报错）：目标 C_INVEST_TYPE 为 CHAR(1)，原视图表达式 H_ICC_FUNDSTKBAL.FNC_TOOL_CLASS；源值 '01' 计 1116 行、'03' 计 1645 行。按项目已有 890114 映射，将 01/02/03/04 分别转为 1/2/3/4；当前源值均被覆盖。完整临时表插入仍因问题 4 中断。
 -- 3. 内码长度预处理（无 MySQL 执行报错）：目标 VC_INTER_CODE 为 VARCHAR(8)，原视图表达式 F_GET_INTERCODE_BY_SCR_CODE(MKT_CODE,SCR_CODE)；函数返回的非空内码中有 108 行超过 8 字符（市场 001 为 48 行、002 为 18 行、004 为 42 行），当前表达式使用 LEFT(...,8)。先前曾对市场 006 的 3 行 SCR_CODE=400174 单独生成 400174GZ；用户现要求直接使用库内函数，已撤销该单独处理。完整临时表插入尚未通过，截位后的证券内码业务关联还需核对。
--- 4. 首次临时表验证报错：SQLSTATE 23000，MySQL 错误码 1048，Column 'vc_inter_code' cannot be null。报错点：目标 o32_trade.THISFUNDSTOCK.VC_INTER_CODE（非空主键），当时的查询表达式为 CASE WHEN MKT_CODE='006' THEN CONCAT(SCR_CODE,'GZ') ELSE LEFT(a8trd_qy.F_GET_INTERCODE_BY_SCR_CODE(MKT_CODE,SCR_CODE),8) END。原因：源表 2761 行中有 36 行调用该函数返回 NULL；其中市场 018 有 33 行、11 个证券代码（920077、920106、920179、920185、920195、920262、920418、920533、920564、920663、920694），市场 003 有 3 行、证券代码 250101SF。市场 018 已映射到 O32 市场 r，但现有内码函数没有 r 分支；250101SF 长 8 位，不在该函数银行间市场处理的 4/6/7/9 位分支中。目标 TSTOCKINFO 当前无数据，项目文件未给出这 12 个证券的可靠内码，不能编造或丢弃这 36 行。完整 INSERT 的 EXPLAIN 通过，但同结构临时表插入在此报错中断；真实目标表未修改。
+-- 4. 首次临时表验证报错：SQLSTATE 23000，MySQL 错误码 1048，Column 'vc_inter_code' cannot be null。报错点：目标 o32_trade.THISFUNDSTOCK.VC_INTER_CODE（非空主键），当时的查询表达式为 CASE WHEN MKT_CODE='006' THEN CONCAT(SCR_CODE,'GZ') ELSE LEFT(a8trd_qy_bak.F_GET_INTERCODE_BY_SCR_CODE(MKT_CODE,SCR_CODE),8) END。原因：源表 2761 行中有 36 行调用该函数返回 NULL；其中市场 018 有 33 行、11 个证券代码（920077、920106、920179、920185、920195、920262、920418、920533、920564、920663、920694），市场 003 有 3 行、证券代码 250101SF。市场 018 已映射到 O32 市场 r，但现有内码函数没有 r 分支；250101SF 长 8 位，不在该函数银行间市场处理的 4/6/7/9 位分支中。目标 TSTOCKINFO 当前无数据，项目文件未给出这 12 个证券的可靠内码，不能编造或丢弃这 36 行。完整 INSERT 的 EXPLAIN 通过，但同结构临时表插入在此报错中断；真实目标表未修改。
 -- 5. 数据量核对（无 MySQL 执行报错）：主要源表 a8his_qy.H_ICC_FUNDSTKBAL 为 2761 行；本查询无 JOIN、WHERE、聚合，理论查询结果也是 2761 行，查询阶段没有行数缺口。由于问题 4、8，尚无完整临时表插入成功行数。
 -- 6. 清单差异：东吴数据迁移.sql 未列 THISFUNDSTOCK 段；按用户明确指定的表名、同名视图及目标表元数据生成。
 -- 7. 非空检查（无 MySQL 执行报错）：2761 行源数据的日期、产品编号、席位、股东代码、证券代码、金融工具分类、持仓方向及目标表要求的主要数量和金额字段均无 NULL；席位、股东代码、证券代码、分类、方向也无空字符串。已确认的非空阻塞是问题 4、8 的 VC_INTER_CODE；函数在市场 006 还会报问题 9 的长度错误。
--- 8. 用户要求直接使用 a8trd_qy.F_GET_INTERCODE_BY_SCR_CODE 获取 VC_INTER_CODE，已撤销市场 006 的单独映射并重验。完整 INSERT 的 EXPLAIN 通过；同结构临时表插入仍报 SQLSTATE 23000，MySQL 错误码 1048，Column 'vc_inter_code' cannot be null。报错点：目标 VC_INTER_CODE；当前表达式 LEFT(a8trd_qy.F_GET_INTERCODE_BY_SCR_CODE(H_ICC_FUNDSTKBAL.MKT_CODE,H_ICC_FUNDSTKBAL.SCR_CODE),8)。函数对市场 018 / 920077、市场 003 / 250101SF 单独查询均返回 NULL，影响行数和原因见问题 4。本次未修改真实目标表。
--- 9. 函数单独查询的另一个原始报错：SQLSTATE 22001，MySQL 错误码 1406，Data too long for column 'v_o32_market_no' at row 1。报错点：查询表达式 a8trd_qy.F_GET_INTERCODE_BY_SCR_CODE('006','400174') 的函数内部变量 v_o32_market_no（CHAR(1)）。原因：市场 006 的市场转换结果为多字符，函数内部变量容不下；历史源表中该市场及代码有 3 行。完整临时表插入在更早的 NULL 错误处中断，尚未运行到此错误。按用户要求保留函数调用，未擅自改数据库函数或编造替代内码；本表及后续表继续暂停。
--- 10. 2026-11-04 内码函数复验（旧报错 SQLSTATE 23000/1048，Column 'vc_inter_code' cannot be null 的当前处理）：源 a8his_qy.H_ICC_FUNDSTKBAL 为 2761 行，无 JOIN/WHERE，结果行数仍为 2761。原 018 市场 33 行及 006 市场 3 行现在由 a8trd_qy.F_GET_INTERCODE_BY_SCR_CODE(MKT_CODE,SCR_CODE) 返回非空 8 位内码；003/250101SF 的 3 行仍为 NULL，依据用户此前确认“250101SF 就是 VC_INTER_CODE”仅对这一证券代码直接取 SCR_CODE。其余默认调用原函数。临时表完整插入 2761 行，最终内码无 NULL、空字符串或超长值；真实目标表未修改。
+-- 8. 用户要求直接使用 a8trd_qy_bak.F_GET_INTERCODE_BY_SCR_CODE 获取 VC_INTER_CODE，已撤销市场 006 的单独映射并重验。完整 INSERT 的 EXPLAIN 通过；同结构临时表插入仍报 SQLSTATE 23000，MySQL 错误码 1048，Column 'vc_inter_code' cannot be null。报错点：目标 VC_INTER_CODE；当前表达式 LEFT(a8trd_qy_bak.F_GET_INTERCODE_BY_SCR_CODE(H_ICC_FUNDSTKBAL.MKT_CODE,H_ICC_FUNDSTKBAL.SCR_CODE),8)。函数对市场 018 / 920077、市场 003 / 250101SF 单独查询均返回 NULL，影响行数和原因见问题 4。本次未修改真实目标表。
+-- 9. 函数单独查询的另一个原始报错：SQLSTATE 22001，MySQL 错误码 1406，Data too long for column 'v_o32_market_no' at row 1。报错点：查询表达式 a8trd_qy_bak.F_GET_INTERCODE_BY_SCR_CODE('006','400174') 的函数内部变量 v_o32_market_no（CHAR(1)）。原因：市场 006 的市场转换结果为多字符，函数内部变量容不下；历史源表中该市场及代码有 3 行。完整临时表插入在更早的 NULL 错误处中断，尚未运行到此错误。按用户要求保留函数调用，未擅自改数据库函数或编造替代内码；本表及后续表继续暂停。
+-- 10. 2026-11-04 内码函数复验（旧报错 SQLSTATE 23000/1048，Column 'vc_inter_code' cannot be null 的当前处理）：源 a8his_qy.H_ICC_FUNDSTKBAL 为 2761 行，无 JOIN/WHERE，结果行数仍为 2761。原 018 市场 33 行及 006 市场 3 行现在由 a8trd_qy_bak.F_GET_INTERCODE_BY_SCR_CODE(MKT_CODE,SCR_CODE) 返回非空 8 位内码；003/250101SF 的 3 行仍为 NULL，依据用户此前确认“250101SF 就是 VC_INTER_CODE”仅对这一证券代码直接取 SCR_CODE。其余默认调用原函数。临时表完整插入 2761 行，最终内码无 NULL、空字符串或超长值；真实目标表未修改。
 -- 11. 精度警告（SQLSTATE 01000，错误码 1265，Data truncated for column 'en_current_cost' at row <行号>）：当前源 BUY_COST 为 DECIMAL(32,8)，目标 EN_CURRENT_COST 为 DECIMAL(18,2)，首次完整临时表插入 2761 行产生 141 条同类警告，141 行存在超过两位的小数，最大舍入差额 0.005。处理：改为 ROUND(H_ICC_FUNDSTKBAL.BUY_COST,2)，重跑完整 INSERT EXPLAIN 及同结构临时表插入 2761 行、0 条警告。
 -- 12. 内码长度与业务标识（无 MySQL 执行报错）：原 108 行超长内码中，SCR_TYPE=0608 的 66 行属于期权；项目 TOPTIONPROPERTY 使用 F_GET_OPT_CD_BY_SCR_CODE(SCR_CODE,MKT_CODE) 生成 O32 期权内码，对这 66 行得到非空、不超 8 位且 32 个不同源证券代码对应 32 个不同内码，现按该明确映射转换。余下市场 004 的 42 行涉及 16 个证券代码，通用函数返回超过 8 位；现有 LEFT(...,8) 截去后缀，临时表虽成功但可能改变业务标识，目标 TSTOCKINFO 当前无记录可供反查。未确认这 16 个证券的可靠 O32 内码规则，故本表仍不应正式执行；按批量规则停在本表，暂未继续 THISFUTURESINFO。临时表已回滚并删除，真实目标表未修改。
 -- 13. 2026-11-04 用户确认排除市场 004 的超长内码（无 MySQL 执行报错，SQLSTATE/错误码不适用）：源表 2761 行中，MKT_CODE='004' 且 F_GET_INTERCODE_BY_SCR_CODE(MKT_CODE,SCR_CODE) 返回长度超过目标 VC_INTER_CODE VARCHAR(8) 的有 42 行、16 个证券代码。WHERE 条件排除这 42 行，保留 2719 行；完整 INSERT EXPLAIN 通过，同结构临时表插入 2719 行、0 条警告，插入后 VC_INTER_CODE 的 NULL、空字符串均为 0，最大长度 8。临时表已回滚并删除；真实目标表未修改。旧备注 12 的停止状态已由本次用户确认的排除规则解除。
 
--- 14. 2026-12-10 席位及股东账号函数化（本项无SQL执行报错）：VC_BIND_SEAT改为a8trd_qy.FN_GET_O32_BIND_SEAT(H_ICC_FUNDSTKBAL.MKT_CODE,H_ICC_FUNDSTKBAL.SEAT_NO)；VC_STOCKHOLDER_ID改为a8trd_qy.FN_GET_O32_STOCKHOLDER_ID(H_ICC_FUNDSTKBAL.MKT_CODE,H_ICC_FUNDSTKBAL.SECUID)。
+-- 14. 2026-12-10 席位及股东账号函数化（本项无SQL执行报错）：VC_BIND_SEAT改为a8trd_qy_bak.FN_GET_O32_BIND_SEAT(H_ICC_FUNDSTKBAL.MKT_CODE,H_ICC_FUNDSTKBAL.SEAT_NO)；VC_STOCKHOLDER_ID改为a8trd_qy_bak.FN_GET_O32_STOCKHOLDER_ID(H_ICC_FUNDSTKBAL.MKT_CODE,H_ICC_FUNDSTKBAL.SECUID)。
 -- 只读验证：源表4471行，修改后完整SELECT返回4471行；相较补齐原CASE缺失END后的基线，全部95列的结果集一致。两函数与原CASE分别逐行比较，席位差异0条、股东账号差异0条；无SQL错误或警告。未执行真实表或临时表INSERT。
 -- 15. 原始语法报错：SQLSTATE 42000，MySQL错误码1064，You have an error in your SQL syntax，定位near AS C_POSITION_FLAG。
 -- 报错点：C_POSITION_FLAG对应的CASE缺少END。处理：在ELSE H_ICC_FUNDSTKBAL.TRD_POSITION_DIRECT后补齐END，保留所有原映射分支；修改后完整SELECT只读执行成功。

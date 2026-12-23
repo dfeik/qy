@@ -414,28 +414,28 @@ SELECT
     '2' AS C_GGT_ADVANCEDIF_METHOD,
     '1' AS C_GGT_ADVANCEDIF_POINT,
     ' ' AS VC_ZRTPARTICIPANT_CODE
-FROM a8trd_qy.OMC_FUND a
+FROM a8trd_qy_bak.OMC_FUND a
 
          LEFT JOIN (SELECT a1.product_id, a1.project_id, b1.COMB_ID
-                    FROM a8trd_qy.OMC_PROJECTACCT a1
-                             LEFT JOIN a8trd_qy.OMC_COMBLINKPROJECT b1
+                    FROM a8trd_qy_bak.OMC_PROJECTACCT a1
+                             LEFT JOIN a8trd_qy_bak.OMC_COMBLINKPROJECT b1
                                        ON a1.PRODUCT_ID = b1.PRODUCT_ID
                                            AND a1.PROJECT_ID = b1.PROJECT_ID
                     WHERE a1.DEF_PROJECT_FLAG = '1'
                       AND b1.COMB_DEF_FLAG = '1') b ON a.PRODUCT_ID = b.PRODUCT_ID
 
 
-         LEFT JOIN a8trd_qy.OMC_FUNDASSET c
+         LEFT JOIN a8trd_qy_bak.OMC_FUNDASSET c
                    ON a.PRODUCT_ID = c.PRODUCT_ID
 
 
          LEFT JOIN (SELECT a2.PRODUCT_ID, b2.permit_invest_mkt
-                    FROM a8trd_qy.OMC_FUNDCTRL a2
-                             LEFT JOIN a8trd_qy.OMC_BUSIMODEL b2
+                    FROM a8trd_qy_bak.OMC_FUNDCTRL a2
+                             LEFT JOIN a8trd_qy_bak.OMC_BUSIMODEL b2
                                        ON a2.busi_deal_model = b2.model_id) d ON a.PRODUCT_ID = d.PRODUCT_ID
 
 
-         LEFT JOIN a8trd_qy.OMC_FUNDCTDNACCT e
+         LEFT JOIN a8trd_qy_bak.OMC_FUNDCTDNACCT e
                    ON a.PRODUCT_ID = e.PRODUCT_ID
                        AND a.RAISE_CUR = e.CCY_TYPE
 
@@ -453,30 +453,30 @@ FROM a8trd_qy.OMC_FUND a
                            b3.MKT_ABS_VALU_TYPE,
                            b3.IB_ABS_VALU_TYPE,
                            b3.MKT_BOND_VALU_TYPE
-                    FROM a8trd_qy.OMC_FUNDCTRL a3
-                             LEFT JOIN a8trd_qy.OMC_FA_ASSETMODEL b3
+                    FROM a8trd_qy_bak.OMC_FUNDCTRL a3
+                             LEFT JOIN a8trd_qy_bak.OMC_FA_ASSETMODEL b3
                                        ON a3.FA_ASSET_MODEL = b3.model_id) f ON a.PRODUCT_ID = f.PRODUCT_ID
 
 
          LEFT JOIN (SELECT a4.PRODUCT_ID, b4.PROVISION_FRZ_MTD, b4.PROVISION_FRZ_DAYS
-                    FROM a8trd_qy.OMC_FUNDCTRL a4
-                             LEFT JOIN a8trd_qy.OMC_SETTCTRLMODEL b4
+                    FROM a8trd_qy_bak.OMC_FUNDCTRL a4
+                             LEFT JOIN a8trd_qy_bak.OMC_SETTCTRLMODEL b4
                                        ON a4.SETT_CTRL_MODEL = b4.model_id) g ON a.PRODUCT_ID = g.PRODUCT_ID
 
 
          LEFT JOIN (SELECT a5.PRODUCT_ID, b5.TA_CODE
-                    FROM a8trd_qy.OMC_FUNDCTRL a5
-                             LEFT JOIN a8trd_qy.OMC_TAMODEL b5
+                    FROM a8trd_qy_bak.OMC_FUNDCTRL a5
+                             LEFT JOIN a8trd_qy_bak.OMC_TAMODEL b5
                                        ON a5.TA_MODEL = b5.MODEL_ID) h ON a.PRODUCT_ID = h.PRODUCT_ID
 
 
          LEFT JOIN (SELECT a6.PRODUCT_ID, b6.CASH_CTRL_POINT, b6.SCR_CTRL_POINT
-                    FROM a8trd_qy.OMC_FUNDCTRL a6
-                             LEFT JOIN a8trd_qy.OMC_AVLCTRLMODEL b6
+                    FROM a8trd_qy_bak.OMC_FUNDCTRL a6
+                             LEFT JOIN a8trd_qy_bak.OMC_AVLCTRLMODEL b6
                                        ON a6.CASH_CTRL_MODEL = b6.model_id) i ON a.PRODUCT_ID = i.PRODUCT_ID
-         LEFT JOIN a8trd_qy.OMC_COMB cb ON cb.COMB_ID = b.COMB_ID
-         LEFT JOIN a8trd_qy.OMC_FUNDCTRL fc ON fc.PRODUCT_ID = a.PRODUCT_ID
-         LEFT JOIN a8trd_qy.OMC_AVLCALCMODEL av ON av.MODEL_ID = fc.CASH_CALC_MODEL
+         LEFT JOIN a8trd_qy_bak.OMC_COMB cb ON cb.COMB_ID = b.COMB_ID
+         LEFT JOIN a8trd_qy_bak.OMC_FUNDCTRL fc ON fc.PRODUCT_ID = a.PRODUCT_ID
+         LEFT JOIN a8trd_qy_bak.OMC_AVLCALCMODEL av ON av.MODEL_ID = fc.CASH_CALC_MODEL
          -- 按登记机构区分中债登与上清所。只取资金账户归属唯一、且每个产品在该机构仅有一条明细的记录。
          LEFT JOIN (
              SELECT links.PRODUCT_ID,
@@ -488,12 +488,12 @@ FROM a8trd_qy.OMC_FUND a
                          THEN MAX(CASE WHEN sd.REG_ORG = '05' THEN sd.CTDN_ACC END) END AS VC_SHCLEARING_ACCOUNT,
                     CASE WHEN COUNT(CASE WHEN sd.REG_ORG = '05' THEN 1 END) = 1
                          THEN MAX(CASE WHEN sd.REG_ORG = '05' THEN sd.CTDN_ACC_NAME END) END AS VC_SHCLEARING_ACCOUNT_NAME
-             FROM a8trd_qy.OMC_SECUIDDETAIL sd
-             JOIN a8trd_qy.OMC_SECUID su ON su.MKT_CODE = sd.MKT_CODE AND su.SECUID = sd.SECUID
+             FROM a8trd_qy_bak.OMC_SECUIDDETAIL sd
+             JOIN a8trd_qy_bak.OMC_SECUID su ON su.MKT_CODE = sd.MKT_CODE AND su.SECUID = sd.SECUID
              JOIN (
                  SELECT lk.FUNDACCT, MIN(pr.PRODUCT_ID) AS PRODUCT_ID
-                 FROM a8trd_qy.OMC_FUNDACCTLINK lk
-                 JOIN a8trd_qy.OMC_PROJECTACCT pr ON pr.PROJECT_ID = lk.PROJECT_ID
+                 FROM a8trd_qy_bak.OMC_FUNDACCTLINK lk
+                 JOIN a8trd_qy_bak.OMC_PROJECTACCT pr ON pr.PROJECT_ID = lk.PROJECT_ID
                  GROUP BY lk.FUNDACCT
                  HAVING COUNT(DISTINCT pr.PRODUCT_ID) = 1
              ) links ON links.FUNDACCT = su.FUNDACCT
@@ -509,7 +509,7 @@ FROM a8trd_qy.OMC_FUND a
 -- 2. Oracle 空字符串与数值列：视图对 L_LOCAL_CUSTODIAN、L_FOREIGN_CUSTODIAN、L_BEENTRUST_NO 输出 ''，三个目标字段均为可空 INT；无 MySQL 执行报错。
 -- 原因：Oracle 将空字符串视为 NULL，而 MySQL 严格模式不能把 '' 插入 INT。
 -- 处理：三个查询表达式均改为 NULL，当前 106 行均按该规则输出；不编造托管行或受托人编号。
--- 3. 数据量核对：a8trd_qy.OMC_FUND 有 106 行，保留视图全部 LEFT JOIN 后仍为 106 行，临时表插入 106 行；无 MySQL 执行报错、无源行缺口。
+-- 3. 数据量核对：a8trd_qy_bak.OMC_FUND 有 106 行，保留视图全部 LEFT JOIN 后仍为 106 行，临时表插入 106 行；无 MySQL 执行报错、无源行缺口。
 -- 验证结果：全部 184 个视图输出字段与目标列逐一配对，EXPLAIN 通过；同结构临时表插入 106 行、0 条警告，已回滚并删除临时表。真实目标表未修改。
 -- 4. 2026-12-18 按基金信息清单调整 26 项。保留单币种和计息方式常量。目标表无 EN_UNTRANSFERED_INVEST。
 -- 两项 ABS 估值方式按 O32011 的明确分支反转。基金类型、银行间债券估值方式无法从正向规则唯一还原，按清单取源值，需复核。

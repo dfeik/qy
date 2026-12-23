@@ -28,7 +28,7 @@ SELECT
         ELSE NULL
     END AS c_invest_type,
    -- t1.SCR_ID              AS vc_inter_code,
-    a8trd_qy.FN_GET_O32_INTER_CODE(t1.SCR_CODE,t1.MKT_CODE) AS  vc_inter_code ,
+    a8trd_qy_bak.FN_GET_O32_INTER_CODE(t1.SCR_CODE,t1.MKT_CODE) AS  vc_inter_code ,
     t1.CUR_QTY             AS en_t0_amount,
     t1.AVL_QTY             AS en_kyt0_amount,
     NULL                   AS en_t1_amount,
@@ -39,6 +39,6 @@ SELECT
     t1.BUSIDATE            AS L_DATE,
     t1.PRODUCT_ID          AS L_FUND_ID,
     -- t1.SEAT_NO             AS VC_BIND_SEAT,
-    a8trd_qy.FN_GET_O32_BIND_SEAT(t1.MKT_CODE,t1.SEAT_NO) AS VC_BIND_SEAT,
-    a8trd_qy.FN_GET_O32_STOCKHOLDER_ID(t1.MKT_CODE,t1.SECUID) AS VC_STOCKHOLDER_ID
+    a8trd_qy_bak.FN_GET_O32_BIND_SEAT(t1.MKT_CODE,t1.SEAT_NO) AS VC_BIND_SEAT,
+    a8trd_qy_bak.FN_GET_O32_STOCKHOLDER_ID(t1.MKT_CODE,t1.SECUID) AS VC_STOCKHOLDER_ID
 FROM a8his_qy.H_ICC_COMBSTKBAL t1;
